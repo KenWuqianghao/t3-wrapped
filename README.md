@@ -58,7 +58,7 @@ Click the share button in the top right of any slide, or **Share** on the last s
    - For the video: the page saves the video file. Attach it to the post.
    - On a phone: the system share sheet opens with the text and the file.
 
-X links cannot attach files, so you must paste or attach the media yourself. The video is MP4 (H.264) in Chrome, Edge, and Safari. Firefox can make only WebM, which X does not accept.
+X links cannot attach files, so you must paste or attach the media yourself. Make the video in Chrome or Edge. They save MP4 (H.264 and AAC), which X accepts. Firefox saves WebM.
 
 Use `#T3Wrapped` so that other people can find your card.
 
