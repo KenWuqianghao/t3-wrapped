@@ -31,11 +31,13 @@ or, from a clone of this repository:
 node src/cli.mjs
 ```
 
-The page opens in your browser. Use the arrow keys or tap to move between slides. Press Space to pause.
+The page opens in your browser. Tap the first slide to start the story and the music. Use the arrow keys or tap to move between slides. Press Space to pause. Press M or click the speaker button to mute.
 
 ## Styles
 
-The page has five color styles. It opens in the style for your archetype. Click the palette button in the top right to change the style. The share card uses the style that you choose.
+The page has five styles. Each style has its own colors and its own music. The page opens in the style for your archetype. Click the palette button in the top right to change the style. The share card uses the style that you choose.
+
+The page makes the music and the sound effects in your browser with the Web Audio API. It contains no audio files.
 
 | Style | Default for |
 |---|---|
