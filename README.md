@@ -15,6 +15,8 @@ The tool reads your local T3 Code database in read-only mode. It writes one HTML
 npx t3code-wrapped
 # or
 pnpm dlx t3code-wrapped
+# or, straight from GitHub
+npx github:KenWuqianghao/t3code-wrapped
 ```
 
 or, from a clone of this repository:
