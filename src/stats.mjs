@@ -25,7 +25,22 @@
  *   overloaded: number,
  *   usageLimits: number,
  *   interrupts: number,
+ *   archetype: { name: string, line: string },
+ *   clock: { name: string, line: string, night: boolean },
  * }} Wrapped
+ *
+ * One database's activity in a common shape, so V1 and V2 history merge by concatenation.
+ * @typedef {{
+ *   prompts: { at: string, words: number, source: string | null }[],
+ *   agentMessages: number,
+ *   threads: { byAgent: boolean, subagent: boolean, pullRequest: boolean }[],
+ *   runs: { title: string, project: string, provider: string | null, model: string | null, effort: string | null, requestedAt: string, startedAt: string | null, completedAt: string | null }[],
+ *   commands: string[],
+ *   files: string[],
+ *   tools: Map<string, number>,
+ *   counts: { commands: number, fileEdits: number, webSearches: number, fileSearches: number, reads: number, subagents: number, compactions: number, interrupts: number, overloaded: number, usageLimits: number },
+ *   biggestContext: number,
+ * }} Activity
  */
 
 const LANGUAGES = {
@@ -66,6 +81,10 @@ export function commandName(line) {
   return null;
 }
 
+const words = (text) => text?.split(/\s+/).filter(Boolean).length ?? 0;
+const localDay = (iso) => new Date(iso).toLocaleDateString("en-CA");
+const prettyTool = (name) => name.replace(/^mcp__[^_]+(?:_[^_]+)*?__/, "").replace(/^t3_/, "");
+
 function rank(counts, limit = 10) {
   return [...counts.entries()]
     .map(([name, count]) => ({ name, count }))
@@ -79,16 +98,13 @@ function tally(values) {
   return counts;
 }
 
-const localDay = (iso) => new Date(iso).toLocaleDateString("en-CA");
-
 function longestStreak(days) {
   const sorted = [...days].sort();
   let best = null;
   let start = sorted[0];
   for (let i = 0; i < sorted.length; i++) {
     const next = sorted[i + 1];
-    const contiguous = next && Date.parse(next) - Date.parse(sorted[i]) === 86_400_000;
-    if (contiguous) continue;
+    if (next && Date.parse(next) - Date.parse(sorted[i]) === 86_400_000) continue;
     const length = Math.round((Date.parse(sorted[i]) - Date.parse(start)) / 86_400_000) + 1;
     if (!best || length > best.days) best = { days: length, start, end: sorted[i] };
     start = next;
@@ -96,26 +112,47 @@ function longestStreak(days) {
   return best;
 }
 
-/**
- * @param {import("node:sqlite").DatabaseSync} db
- * @param {number} year
- * @returns {Wrapped}
- */
-export function computeWrapped(db, year) {
-  const lo = new Date(year, 0, 1).toISOString();
-  const hi = new Date(year + 1, 0, 1).toISOString();
+function clockPersona(hours) {
+  const total = Math.max(1, hours.reduce((a, b) => a + b, 0));
+  const share = (range) => range.reduce((sum, h) => sum + hours[h], 0) / total;
+  const night = share([22, 23, 0, 1, 2, 3, 4]);
+  const morning = share([5, 6, 7, 8, 9]);
+  if (night >= 0.3) return { name: "Night Owl", night: true, line: `${Math.round(night * 100)}% of your prompts came after 10 PM.` };
+  if (morning >= 0.25) return { name: "Early Bird", night: false, line: `${Math.round(morning * 100)}% of your prompts came before 10 AM.` };
+  return { name: "Day Shifter", night: false, line: "You kept your agents on business hours." };
+}
+
+function archetype({ runs, tools, threads }) {
+  const per = Math.max(1, runs.total);
+  const [best] = [
+    { name: "The Conductor", line: "You ran agents that ran agents.", score: ((tools.subagents + threads.byAgents) / per) * 3 },
+    { name: "The Operator", line: "Your agents lived in the terminal.", score: tools.commands / per / 15 },
+    { name: "The Researcher", line: "You sent your agents to read the internet.", score: tools.webSearches / per / 1.5 },
+    { name: "The Builder", line: "You came here to change files.", score: tools.fileEdits / per / 1.5 },
+  ].sort((a, b) => b.score - a.score);
+  return best.score > 0 ? { name: best.name, line: best.line } : { name: "The Explorer", line: "You are just getting started." };
+}
+
+const yearRange = (year) => [new Date(year, 0, 1).toISOString(), new Date(year + 1, 0, 1).toISOString()];
+
+const hasColumn = (db, table, column) => db.prepare(`SELECT 1 FROM pragma_table_info('${table}') WHERE name = ?`).get(column) != null;
+
+/** The moment V2 copied the V1 threads and messages. V1 rows after it are not in V2. */
+export function v2ImportedAt(db) {
+  return db.prepare("SELECT MIN(shell_imported_at) AS at FROM orchestration_v2_legacy_imports").get()?.at ?? null;
+}
+
+/** @returns {Activity} */
+export function readV2(db, year) {
+  const [lo, hi] = yearRange(year);
   const all = (sql) => db.prepare(sql).all(lo, hi);
 
   const threads = all(`
-    SELECT t.thread_id, t.title, t.created_at,
-      COALESCE(p.title, 'No project') AS project,
-      json_extract(t.payload_json, '$.createdBy') AS created_by,
-      json_extract(t.payload_json, '$.lineage.relationshipToParent') AS relationship,
-      COALESCE(json_array_length(t.payload_json, '$.pullRequests'), 0) AS pull_requests
-    FROM orchestration_v2_projection_threads t
-    LEFT JOIN projection_projects p ON p.project_id = t.project_id
-    WHERE t.created_at >= ? AND t.created_at < ?`);
-  const threadTitle = new Map(threads.map((t) => [t.thread_id, t.title]));
+    SELECT json_extract(payload_json, '$.createdBy') AS created_by,
+      json_extract(payload_json, '$.lineage.relationshipToParent') AS relationship,
+      COALESCE(json_array_length(payload_json, '$.pullRequests'), 0) AS pull_requests
+    FROM orchestration_v2_projection_threads
+    WHERE created_at >= ? AND created_at < ?`);
 
   const messages = all(`
     SELECT role, created_at,
@@ -128,42 +165,36 @@ export function computeWrapped(db, year) {
   const prompts = messages.filter((m) => m.role === "user" && m.created_by === "user");
 
   const runs = all(`
-    SELECT thread_id, provider, requested_at, completed_at,
-      json_extract(payload_json, '$.startedAt') AS started_at,
-      json_extract(payload_json, '$.modelSelection.model') AS model,
-      (SELECT json_extract(o.value, '$.value') FROM json_each(payload_json, '$.modelSelection.options') o
-        WHERE json_extract(o.value, '$.id') = 'effort') AS effort
-    FROM orchestration_v2_projection_runs
-    WHERE requested_at >= ? AND requested_at < ?`);
-
-  let agentMs = 0;
-  let longest = null;
-  for (const run of runs) {
-    if (!run.started_at || !run.completed_at) continue;
-    const ms = Date.parse(run.completed_at) - Date.parse(run.started_at);
-    if (!(ms > 0 && ms < 86_400_000)) continue;
-    agentMs += ms;
-    if (!longest || ms > longest.ms) longest = { ms, thread: run.thread_id };
-  }
+    SELECT r.provider, r.requested_at, r.completed_at,
+      json_extract(r.payload_json, '$.startedAt') AS started_at,
+      json_extract(r.payload_json, '$.modelSelection.model') AS model,
+      (SELECT json_extract(o.value, '$.value') FROM json_each(r.payload_json, '$.modelSelection.options') o
+        WHERE json_extract(o.value, '$.id') = 'effort') AS effort,
+      COALESCE(t.title, '') AS title, COALESCE(p.title, 'No project') AS project
+    FROM orchestration_v2_projection_runs r
+    LEFT JOIN orchestration_v2_projection_threads t ON t.thread_id = r.thread_id
+    LEFT JOIN projection_projects p ON p.project_id = t.project_id
+    WHERE r.requested_at >= ? AND r.requested_at < ?`);
 
   const itemTypes = new Map(
     all(`SELECT type, COUNT(*) AS n FROM orchestration_v2_projection_turn_items
       WHERE updated_at >= ? AND updated_at < ? GROUP BY type`).map((r) => [r.type, r.n]),
   );
-  const commandLines = all(`
+  const commands = all(`
     SELECT substr(json_extract(payload_json, '$.input'), 1, 400) AS line
     FROM orchestration_v2_projection_turn_items
     WHERE type = 'command_execution' AND updated_at >= ? AND updated_at < ?
       AND json_type(payload_json, '$.input') = 'text'`);
   const files = all(`
-    SELECT DISTINCT json_extract(payload_json, '$.fileName') AS file
+    SELECT json_extract(payload_json, '$.fileName') AS file
     FROM orchestration_v2_projection_turn_items
     WHERE type = 'file_change' AND updated_at >= ? AND updated_at < ?
       AND json_extract(payload_json, '$.fileName') IS NOT NULL`);
-  const tools = all(`
-    SELECT json_extract(payload_json, '$.toolName') AS name, COUNT(*) AS n
-    FROM orchestration_v2_projection_turn_items
-    WHERE type = 'dynamic_tool' AND updated_at >= ? AND updated_at < ? GROUP BY name`);
+  const tools = new Map(
+    all(`SELECT json_extract(payload_json, '$.toolName') AS name, COUNT(*) AS n
+      FROM orchestration_v2_projection_turn_items
+      WHERE type = 'dynamic_tool' AND updated_at >= ? AND updated_at < ? GROUP BY name`).map((t) => [t.name, t.n]),
+  );
   const failures = all(`
     SELECT json_extract(payload_json, '$.failure.class') AS class,
       json_extract(payload_json, '$.failure.code') AS code, COUNT(*) AS n
@@ -174,86 +205,200 @@ export function computeWrapped(db, year) {
     FROM orchestration_v2_projection_provider_turns
     WHERE started_at >= ? AND started_at < ?`);
 
-  const toolCounts = new Map(tools.map((t) => [t.name, t.n]));
-  const reads = toolCounts.get("Read") ?? 0;
-  toolCounts.delete("Read");
-  const prettyTool = (name) => name.replace(/^mcp__[^_]+(?:_[^_]+)*?__/, "").replace(/^t3_/, "");
-
-  const languages = tally(
-    files.map(({ file }) => {
-      const ext = /\.([A-Za-z0-9]+)$/.exec(file)?.[1]?.toLowerCase();
-      return ext ? (LANGUAGES[ext] ?? `.${ext}`) : null;
-    }),
-  );
-
-  const activityDays = new Set([...prompts.map((m) => m.created_at), ...runs.map((r) => r.requested_at)].map(localDay));
-  const runsPerDay = tally(runs.map((r) => localDay(r.requested_at)));
-  const [busiest] = rank(runsPerDay, 1);
-  const hours = Array(24).fill(0);
-  const weekdays = Array(7).fill(0);
-  for (const { created_at } of prompts) {
-    const date = new Date(created_at);
-    hours[date.getHours()]++;
-    weekdays[date.getDay()]++;
-  }
-
-  const projectRuns = new Map();
-  const projectOf = new Map(threads.map((t) => [t.thread_id, t.project]));
-  for (const run of runs) {
-    const project = projectOf.get(run.thread_id);
-    if (project) projectRuns.set(project, (projectRuns.get(project) ?? 0) + 1);
-  }
-
-  const timestamps = [...messages.map((m) => m.created_at), ...runs.map((r) => r.requested_at)].sort();
+  const reads = tools.get("Read") ?? 0;
+  tools.delete("Read");
   const failureCount = (pick) => failures.filter(pick).reduce((sum, f) => sum + f.n, 0);
-  const topLevel = threads.filter((t) => t.relationship !== "subagent");
 
   return {
-    year,
-    firstActivity: timestamps[0] ?? null,
-    lastActivity: timestamps.at(-1) ?? null,
-    prompts: {
-      total: prompts.length,
-      words: prompts.reduce((sum, m) => sum + (m.text?.split(/\s+/).filter(Boolean).length ?? 0), 0),
-      fromPhone: prompts.filter((m) => m.source === "mobile").length,
-    },
+    prompts: prompts.map((m) => ({ at: m.created_at, words: words(m.text), source: m.source })),
     agentMessages: messages.length - prompts.length,
-    threads: {
-      byYou: topLevel.filter((t) => t.created_by !== "agent").length,
-      byAgents: topLevel.filter((t) => t.created_by === "agent").length,
-      subagents: threads.length - topLevel.length,
-      withPullRequests: threads.filter((t) => t.pull_requests > 0).length,
-    },
-    runs: {
-      total: runs.length,
-      agentHours: Math.round(agentMs / 3_600_000),
-      longest: longest && { minutes: Math.round(longest.ms / 60_000), title: threadTitle.get(longest.thread) ?? "" },
-    },
-    models: rank(tally(runs.map((r) => r.model))),
-    efforts: rank(tally(runs.map((r) => r.effort))),
-    providers: rank(tally(runs.map((r) => r.provider))),
-    tools: {
+    threads: threads.map((t) => ({ byAgent: t.created_by === "agent", subagent: t.relationship === "subagent", pullRequest: t.pull_requests > 0 })),
+    runs: runs.map((r) => ({
+      title: r.title, project: r.project, provider: r.provider, model: r.model, effort: r.effort,
+      requestedAt: r.requested_at, startedAt: r.started_at, completedAt: r.completed_at,
+    })),
+    commands: commands.map((c) => c.line),
+    files: files.map((f) => f.file),
+    tools,
+    counts: {
       commands: itemTypes.get("command_execution") ?? 0,
       fileEdits: itemTypes.get("file_change") ?? 0,
-      filesTouched: files.length,
       webSearches: itemTypes.get("web_search") ?? 0,
       fileSearches: itemTypes.get("file_search") ?? 0,
       reads,
       subagents: itemTypes.get("subagent") ?? 0,
       compactions: itemTypes.get("compaction") ?? 0,
+      interrupts: itemTypes.get("run_interrupt_request") ?? 0,
+      overloaded: failureCount((f) => f.code === "api_error_529"),
+      usageLimits: failureCount((f) => f.class === "usage_limit"),
     },
-    topCommands: rank(tally(commandLines.map((c) => commandName(c.line)))),
-    topTools: rank(new Map([...toolCounts].map(([name, n]) => [prettyTool(name), n])), 8),
-    languages: rank(languages, 8),
-    projects: rank(projectRuns, 5),
+    biggestContext: biggest,
+  };
+}
+
+/**
+ * V1 (`state.sqlite`). Turns and tool calls are always counted: V2 never copies them.
+ * Threads and messages count only after `copiedUntil`, because V2 already holds the older ones.
+ * @returns {Activity}
+ */
+export function readV1(db, year, copiedUntil) {
+  const [yearLo, hi] = yearRange(year);
+  const lo = copiedUntil && copiedUntil > yearLo ? copiedUntil : yearLo;
+  const modelColumn = hasColumn(db, "projection_threads", "model_selection_json") ? "t.model_selection_json" : "NULL";
+  const prColumn = hasColumn(db, "projection_threads", "linked_pull_request_json") ? "linked_pull_request_json" : "NULL";
+
+  const threads = db.prepare(`SELECT ${prColumn} AS pr FROM projection_threads WHERE created_at >= ? AND created_at < ?`).all(lo, hi);
+  const messages = db.prepare(`
+    SELECT role, created_at, CASE WHEN role = 'user' THEN text END AS text
+    FROM projection_thread_messages
+    WHERE is_streaming = 0 AND created_at >= ? AND created_at < ?`).all(lo, hi);
+  const prompts = messages.filter((m) => m.role === "user");
+
+  const runs = db.prepare(`
+    SELECT tu.state, tu.requested_at, tu.started_at, tu.completed_at,
+      json_extract(${modelColumn}, '$.instanceId') AS provider,
+      json_extract(${modelColumn}, '$.model') AS model,
+      (SELECT json_extract(o.value, '$.value') FROM json_each(${modelColumn}, '$.options') o
+        WHERE json_extract(o.value, '$.id') = 'effort') AS effort,
+      COALESCE(t.title, '') AS title, COALESCE(p.title, 'No project') AS project
+    FROM projection_turns tu
+    LEFT JOIN projection_threads t ON t.thread_id = tu.thread_id
+    LEFT JOIN projection_projects p ON p.project_id = t.project_id
+    WHERE tu.requested_at >= ? AND tu.requested_at < ?`).all(yearLo, hi);
+
+  const activities = db.prepare(`
+    SELECT kind,
+      json_extract(payload_json, '$.itemType') AS item,
+      json_extract(payload_json, '$.data.toolName') AS tool,
+      substr(COALESCE(json_extract(payload_json, '$.data.input.command'), json_extract(payload_json, '$.data.command')), 1, 400) AS command,
+      json_extract(payload_json, '$.data.input.file_path') AS file,
+      json_extract(payload_json, '$.usedTokens') AS used_tokens
+    FROM projection_thread_activities
+    WHERE kind IN ('tool.completed', 'context-compaction', 'context-window.updated')
+      AND created_at >= ? AND created_at < ?`).all(yearLo, hi);
+
+  const activity = {
+    prompts: prompts.map((m) => ({ at: m.created_at, words: words(m.text), source: null })),
+    agentMessages: messages.length - prompts.length,
+    threads: threads.map((t) => ({ byAgent: false, subagent: false, pullRequest: t.pr != null })),
+    runs: runs.map((r) => ({
+      title: r.title, project: r.project, provider: r.provider, model: r.model, effort: r.effort,
+      requestedAt: r.requested_at, startedAt: r.started_at, completedAt: r.completed_at,
+    })),
+    commands: [],
+    files: [],
+    tools: new Map(),
+    counts: { commands: 0, fileEdits: 0, webSearches: 0, fileSearches: 0, reads: 0, subagents: 0, compactions: 0, interrupts: runs.filter((r) => r.state === "interrupted").length, overloaded: 0, usageLimits: 0 },
+    biggestContext: 0,
+  };
+  const { counts } = activity;
+  for (const a of activities) {
+    if (a.kind === "context-compaction") counts.compactions++;
+    else if (a.kind === "context-window.updated") activity.biggestContext = Math.max(activity.biggestContext, a.used_tokens ?? 0);
+    else if (a.item === "command_execution") {
+      counts.commands++;
+      if (a.command) activity.commands.push(a.command);
+    } else if (a.item === "file_change") {
+      counts.fileEdits++;
+      if (a.file) activity.files.push(a.file);
+    } else if (a.item === "web_search") counts.webSearches++;
+    else if (a.item === "collab_agent_tool_call") counts.subagents++;
+    else if (a.item === "image_view" || a.tool === "Read") counts.reads++;
+    else if (a.tool === "Grep" || a.tool === "Glob") counts.fileSearches++;
+    else if (a.tool) activity.tools.set(a.tool, (activity.tools.get(a.tool) ?? 0) + 1);
+  }
+  return activity;
+}
+
+/**
+ * @param {number} year
+ * @param {Activity[]} sources
+ * @returns {Wrapped}
+ */
+export function summarize(year, sources) {
+  const prompts = sources.flatMap((s) => s.prompts);
+  const threads = sources.flatMap((s) => s.threads);
+  const runs = sources.flatMap((s) => s.runs);
+  const files = new Set(sources.flatMap((s) => s.files));
+  const count = (key) => sources.reduce((sum, s) => sum + s.counts[key], 0);
+  const tools = new Map();
+  for (const s of sources) for (const [name, n] of s.tools) tools.set(prettyTool(name), (tools.get(prettyTool(name)) ?? 0) + n);
+
+  let agentMs = 0;
+  let longest = null;
+  for (const run of runs) {
+    if (!run.startedAt || !run.completedAt) continue;
+    const ms = Date.parse(run.completedAt) - Date.parse(run.startedAt);
+    if (!(ms > 0 && ms < 86_400_000)) continue;
+    agentMs += ms;
+    if (!longest || ms > longest.ms) longest = { ms, title: run.title };
+  }
+
+  const hours = Array(24).fill(0);
+  const weekdays = Array(7).fill(0);
+  for (const { at } of prompts) {
+    const date = new Date(at);
+    hours[date.getHours()]++;
+    weekdays[date.getDay()]++;
+  }
+  const activityDays = new Set([...prompts.map((p) => p.at), ...runs.map((r) => r.requestedAt)].map(localDay));
+  const [busiest] = rank(tally(runs.map((r) => localDay(r.requestedAt))), 1);
+  const timestamps = [...prompts.map((p) => p.at), ...runs.map((r) => r.requestedAt)].sort();
+  const topLevel = threads.filter((t) => !t.subagent);
+
+  const wrapped = {
+    year,
+    firstActivity: timestamps[0] ?? null,
+    lastActivity: timestamps.at(-1) ?? null,
+    prompts: {
+      total: prompts.length,
+      words: prompts.reduce((sum, p) => sum + p.words, 0),
+      fromPhone: prompts.filter((p) => p.source === "mobile").length,
+    },
+    agentMessages: sources.reduce((sum, s) => sum + s.agentMessages, 0),
+    threads: {
+      byYou: topLevel.filter((t) => !t.byAgent).length,
+      byAgents: topLevel.filter((t) => t.byAgent).length,
+      subagents: threads.length - topLevel.length,
+      withPullRequests: threads.filter((t) => t.pullRequest).length,
+    },
+    runs: {
+      total: runs.length,
+      agentHours: Math.round(agentMs / 3_600_000),
+      longest: longest && { minutes: Math.round(longest.ms / 60_000), title: longest.title },
+    },
+    models: rank(tally(runs.map((r) => r.model))),
+    efforts: rank(tally(runs.map((r) => r.effort))),
+    providers: rank(tally(runs.map((r) => r.provider))),
+    tools: {
+      commands: count("commands"),
+      fileEdits: count("fileEdits"),
+      filesTouched: files.size,
+      webSearches: count("webSearches"),
+      fileSearches: count("fileSearches"),
+      reads: count("reads"),
+      subagents: count("subagents"),
+      compactions: count("compactions"),
+    },
+    topCommands: rank(tally(sources.flatMap((s) => s.commands).map(commandName))),
+    topTools: rank(tools, 8),
+    languages: rank(
+      tally([...files].map((file) => {
+        const ext = /\.([A-Za-z0-9]+)$/.exec(file)?.[1]?.toLowerCase();
+        return ext ? (LANGUAGES[ext] ?? `.${ext}`) : null;
+      })),
+      8,
+    ),
+    projects: rank(tally(runs.map((r) => r.project)), 5),
     hours,
     weekdays,
     activeDays: activityDays.size,
     longestStreak: longestStreak(activityDays),
     busiestDay: busiest ? { date: busiest.name, runs: busiest.count } : null,
-    biggestContext: biggest,
-    overloaded: failureCount((f) => f.code === "api_error_529"),
-    usageLimits: failureCount((f) => f.class === "usage_limit"),
-    interrupts: itemTypes.get("run_interrupt_request") ?? 0,
+    biggestContext: Math.max(0, ...sources.map((s) => s.biggestContext)),
+    overloaded: count("overloaded"),
+    usageLimits: count("usageLimits"),
+    interrupts: count("interrupts"),
   };
+  return { ...wrapped, archetype: archetype(wrapped), clock: clockPersona(hours) };
 }
