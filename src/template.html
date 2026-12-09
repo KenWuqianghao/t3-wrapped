@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>T3 Code Wrapped</title>
+<style>
+  @font-face {
+    font-family: "Wrap";
+    src: url(data:font/woff2;base64,/*__FONT__*/) format("woff2");
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: block;
+  }
+  :root {
+    --font: "Wrap", ui-sans-serif, system-ui, sans-serif;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0c0a10;
+    font-family: var(--font);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .story {
+    position: relative;
+    width: min(100vw, calc(100dvh * 0.5625));
+    height: min(100dvh, 920px);
+    max-width: 520px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--bg);
+    color: var(--ink);
+    isolation: isolate;
+  }
+  @media (max-width: 560px) { .story { border-radius: 0; width: 100vw; height: 100dvh; max-width: none; } }
+
+  .bars { position: absolute; z-index: 20; top: 12px; left: 12px; right: 12px; display: flex; gap: 4px; }
+  .bar { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 28%, transparent); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+
+  .grain {
+    position: absolute; inset: -50%; z-index: 15; pointer-events: none; opacity: 0.16; mix-blend-mode: hard-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 0.9s steps(4) infinite;
+  }
+  @keyframes grain { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-1%, 3%); } }
+
+  .slide {
+    position: absolute; inset: 0; z-index: 1;
+    background: var(--bg); color: var(--ink);
+    visibility: hidden; overflow: hidden;
+  }
+  .slide.on { visibility: visible; z-index: 3; }
+  .slide.under { visibility: visible; z-index: 2; }
+
+  .art { position: absolute; inset: 0; pointer-events: none; }
+  .sh { position: absolute; display: block; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0); }
+  .on .sh { animation: pop 0.9s var(--spring) forwards; animation-delay: calc(var(--d, 0) * 1ms + 250ms); }
+  @keyframes pop { to { transform: translate(-50%, -50%) scale(1) rotate(var(--r, 0deg)); } }
+  .sh > * { width: 100%; height: 100%; display: block; }
+  .circ { border-radius: 50%; }
+  .ring > i { border-radius: 50%; border: var(--t, 14px) solid currentColor; }
+  .pill { aspect-ratio: auto; border-radius: 999px; }
+  .on .spin > svg { animation: spin 26s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .squiggle { aspect-ratio: auto; transform: translate(-50%, -50%); }
+  .on .squiggle { animation: none; }
+  .squiggle path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .on .squiggle path { animation: draw 1.6s var(--ease-out) 0.4s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  .band { position: absolute; left: -20%; width: 140%; padding: 12px 0 8px; overflow: hidden; white-space: nowrap; font-weight: 900; font-stretch: 75%; font-size: 44px; line-height: 1; text-transform: uppercase; }
+  .band > span { display: inline-block; animation: marquee 18s linear infinite; }
+  .band.rev > span { animation-direction: reverse; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  .copy { position: absolute; inset: 0; z-index: 2; padding: 56px 26px 34px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+  .copy.at-top { justify-content: flex-start; padding-top: 78px; }
+  .copy.at-end { justify-content: flex-end; }
+
+  .ln { display: block; overflow: hidden; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+  .ln > span { display: inline-block; transform: translateY(105%); }
+  .on .ln > span { animation: up 0.85s var(--ease-out) forwards; animation-delay: calc(var(--d, 0) * 110ms + 300ms); }
+  @keyframes up { to { transform: none; } }
+
+  .hd { font-size: 31px; font-weight: 800; font-stretch: 88%; line-height: 1; letter-spacing: -0.02em; }
+  .big { font-size: 128px; font-weight: 900; line-height: 0.84; letter-spacing: -0.035em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .on .big > span { animation: up 0.85s var(--ease-out) forwards, stretch 1.5s var(--ease-out) forwards; animation-delay: calc(var(--d, 0) * 110ms + 300ms); }
+  @keyframes stretch { from { font-stretch: 62%; } to { font-stretch: 100%; } }
+  .sub { font-size: 18px; font-weight: 500; line-height: 1.3; max-width: 32ch; }
+  .sub b { font-weight: 800; }
+
+  .top { list-style: none; display: grid; gap: 4px; margin-top: 12px; }
+  .top li { display: grid; grid-template-columns: 1.7em 1fr auto; align-items: baseline; gap: 6px; padding: 8px 12px; font-size: 21px; font-weight: 750; font-stretch: 90%; opacity: 0; transform: translateX(70px); }
+  .top li:first-child { background: var(--ink); color: var(--bg); font-size: 25px; font-weight: 850; }
+  .on .top li { animation: slidein 0.7s var(--ease-out) forwards; animation-delay: calc(var(--k) * 90ms + 650ms); }
+  @keyframes slidein { to { opacity: 1; transform: none; } }
+  .top .rk { font-weight: 900; font-stretch: 70%; }
+  .top .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top .ct { font-size: 0.72em; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .stats { display: grid; gap: 18px; }
+  .stat { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 14px; }
+  .stat .big { font-size: 92px; }
+  .stat .lb { font-size: 18px; font-weight: 600; line-height: 1.15; padding-bottom: 10px; opacity: 0; }
+  .on .stat .lb { animation: fade 0.6s ease-out forwards; animation-delay: calc(var(--d) * 110ms + 700ms); }
+  @keyframes fade { to { opacity: 1; } }
+
+  .wall { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 14px; }
+  .wall span { font-size: calc(var(--s) * 1px); font-weight: 900; font-stretch: 72%; line-height: 0.95; transform: scale(0); }
+  .wall span:nth-child(3n + 2) { color: var(--pop); }
+  .on .wall span { animation: popin 0.6s var(--spring) forwards; animation-delay: calc(var(--k) * 70ms + 700ms); }
+  @keyframes popin { to { transform: none; } }
+
+  .clock { display: flex; align-items: flex-end; gap: 3px; height: 160px; margin-top: 18px; }
+  .clock i { flex: 1; background: var(--ink); height: 0; border-radius: 2px 2px 0 0; }
+  .clock i.peak { background: var(--pop); }
+  .on .clock i { animation: grow 0.9s var(--spring) forwards; animation-delay: calc(var(--k) * 28ms + 600ms); }
+  @keyframes grow { to { height: var(--h); } }
+  .axis { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-top: 6px; }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; align-items: end; }
+  .week div { display: grid; justify-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .week span { width: var(--z); aspect-ratio: 1; border-radius: 50%; background: var(--ink); transform: scale(0); }
+  .week div.max span { background: var(--pop); }
+  .on .week span { animation: popin 0.6s var(--spring) forwards; animation-delay: calc(var(--k) * 70ms + 700ms); }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; margin-top: 14px; }
+  .facts .big { font-size: 52px; }
+  .facts p { font-size: 16px; font-weight: 600; margin-top: 4px; }
+
+  .card { width: 100%; display: block; border-radius: 6px; transform: rotate(-3deg) scale(0.6); opacity: 0; box-shadow: 0 24px 50px -12px rgba(0, 0, 0, 0.45); }
+  .on .card { animation: deal 0.9s var(--spring) 0.4s forwards; }
+  @keyframes deal { to { transform: rotate(-2deg); opacity: 1; } }
+  .actions { display: flex; gap: 10px; margin-top: 18px; opacity: 0; }
+  .on .actions { animation: fade 0.5s ease-out 1.1s forwards; }
+  button { font: 800 17px var(--font); font-stretch: 90%; color: var(--bg); background: var(--ink); border: 0; border-radius: 999px; padding: 13px 22px; cursor: pointer; transition: transform 0.2s var(--spring); }
+  button:hover { transform: scale(1.05); }
+  button:active { transform: scale(0.96); }
+  button.alt { color: var(--ink); background: transparent; box-shadow: inset 0 0 0 2.5px var(--ink); }
+  button:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
+  .tap { font-size: 15px; font-weight: 700; margin-top: 18px; opacity: 0; }
+  .on .tap { animation: fade 0.6s ease-out 1.4s forwards, blink 1.6s ease-in-out 2s infinite; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .grain, .band > span, .on .spin > svg { animation: none; }
+    .on .sh, .on .ln > span, .on .big > span, .on .top li, .on .wall span, .on .clock i, .on .week span, .on .card, .on .squiggle path { animation-duration: 0.01s; animation-delay: 0s; }
+  }
+</style>
+</head>
+<body>
+<main class="story" id="story" aria-live="polite">
+  <div class="bars" id="bars"></div>
+  <div id="slides"></div>
+  <div class="grain"></div>
+</main>
+<script id="wrapped-data" type="application/json">/*__WRAPPED_DATA__*/null</script>
+<script>
+const W = JSON.parse(document.getElementById("wrapped-data").textContent);
+
+const C = { lime: "#C8F031", plum: "#2A0E5C", pink: "#FF7CC0", fire: "#FF4A1C", cobalt: "#3047FF", cream: "#F6EEDF", sun: "#FFC21A", ink: "#141414", night: "#1D0F3D" };
+const pair = (bg, ink, pop) => ({ bg: C[bg], ink: C[ink], pop: C[pop] });
+
+const fmt = (n) => Number(n).toLocaleString("en-US");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+const noun = (n, word) => (n === 1 ? word.replace(/s$/, "") : word);
+const plural = (n, word) => `${fmt(n)} ${noun(n, word)}`;
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function prettyModel(id) {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id ?? "");
+  return m ? `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3]}` : (id ?? "Unknown");
+}
+const prettyProvider = (id) => ({ claudeAgent: "Claude", codex: "Codex", cursor: "Cursor", opencode: "OpenCode" })[id] ?? id;
+const hourLabel = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+const dayLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+const duration = (minutes) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`);
+const compact = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
+
+const peakHour = W.hours.indexOf(Math.max(...W.hours));
+const peakWeekday = W.weekdays.indexOf(Math.max(...W.weekdays));
+
+function clockPersona() {
+  const share = (hours) => sum(hours.map((h) => W.hours[h])) / Math.max(1, sum(W.hours));
+  const night = share([22, 23, 0, 1, 2, 3, 4]);
+  const morning = share([5, 6, 7, 8, 9]);
+  if (night >= 0.3) return { name: "Night Owl", night: true, line: `${Math.round(night * 100)}% of your prompts came after 10 PM.` };
+  if (morning >= 0.25) return { name: "Early Bird", night: false, line: `${Math.round(morning * 100)}% of your prompts came before 10 AM.` };
+  return { name: "Day Shift", night: false, line: "You kept your agents on business hours." };
+}
+
+function archetype() {
+  const runs = Math.max(1, W.runs.total);
+  const scores = [
+    { name: "The Conductor", score: ((W.tools.subagents + W.threads.byAgents) / runs) * 3 },
+    { name: "The Operator", score: W.tools.commands / runs / 15 },
+    { name: "The Researcher", score: W.tools.webSearches / runs / 1.5 },
+    { name: "The Builder", score: W.tools.fileEdits / runs / 1.5 },
+  ];
+  const [best] = scores.sort((a, b) => b.score - a.score);
+  return best.score > 0 ? best : { name: "The Explorer" };
+}
+
+const persona = clockPersona();
+const type = archetype();
+const topModel = W.models[0];
+
+const L = (html, cls = "hd") => `<span class="ln ${cls}"><span>${html}</span></span>`;
+const BIG = (text) => `<span class="ln big fit"><span>${esc(text)}</span></span>`;
+const NUM = (n) => `<span class="ln big fit"><span data-count="${n}">${fmt(n)}</span></span>`;
+const SUB = (html) => L(html, "sub");
+
+const at = (x, y, w, d = 0, r = 0) => `left:${x}%;top:${y}%;width:${w}%;--d:${d};--r:${r}deg`;
+const circle = (x, y, w, color, d) => `<i class="sh circ" style="${at(x, y, w, d)};background:${color}"></i>`;
+const ring = (x, y, w, color, t, d) => `<i class="sh ring" style="${at(x, y, w, d)};color:${color};--t:${t}px"><i></i></i>`;
+const pill = (x, y, w, h, color, d, r) => `<i class="sh pill" style="${at(x, y, w, d, r)};height:${h}%;background:${color}"></i>`;
+function star(x, y, w, color, points = 12, d = 0, inner = 0.62) {
+  const pts = Array.from({ length: points * 2 }, (_, i) => {
+    const rad = i % 2 ? 50 * inner : 50;
+    const a = (Math.PI * i) / points;
+    return `${(50 + rad * Math.sin(a)).toFixed(2)},${(50 - rad * Math.cos(a)).toFixed(2)}`;
+  }).join(" ");
+  return `<i class="sh spin" style="${at(x, y, w, d)}"><svg viewBox="0 0 100 100"><polygon points="${pts}" fill="${color}"/></svg></i>`;
+}
+const squiggle = (y, color) =>
+  `<i class="sh squiggle" style="left:50%;top:${y}%;width:130%"><svg viewBox="0 0 520 80"><path pathLength="1" d="M8 40 Q 32.5 0 65 40 T 130 40 T 195 40 T 260 40 T 325 40 T 390 40 T 455 40 T 512 40" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round"/></svg></i>`;
+const band = (y, rot, bg, ink, text, rev = false) =>
+  `<div class="band${rev ? " rev" : ""}" style="top:${y}%;transform:rotate(${rot}deg);background:${bg};color:${ink}"><span>${`${text} / `.repeat(14)}</span></div>`;
+
+function ranked(items, label, nameOf = (x) => x.name) {
+  return `<ol class="top">${items
+    .map((x, k) => `<li style="--k:${k}"><span class="rk">${k + 1}</span><span class="nm">${esc(nameOf(x))}</span><span class="ct">${plural(x.count, label)}</span></li>`)
+    .join("")}</ol>`;
+}
+
+const slides = [
+  {
+    theme: pair("plum", "lime", "pink"),
+    art: () => band(13, -7, C.lime, C.plum, `${W.year} / T3 Code Wrapped`) + band(29, 5, C.pink, C.plum, String(W.year), true) + circle(102, 98, 56, C.pink, 300) + ring(6, 56, 26, C.lime, 12, 450),
+    copy: () => `<div class="copy at-end">
+      ${BIG(String(W.year))}
+      ${L("Your year in T3 Code.")}
+      ${SUB(`${plural(W.activeDays, "days")} with your agents.`)}
+      <p class="tap">Tap to start</p></div>`,
+  },
+  {
+    theme: pair("lime", "plum", "pink"),
+    art: () => ring(70, 92, 120, C.plum, 22, 200) + circle(70, 92, 64, C.pink, 380) + star(20, 68, 22, C.plum, 6, 560, 0.5) + circle(86, 10, 16, C.plum, 520),
+    copy: () => `<div class="copy at-top">
+      ${L("You sent")}
+      ${NUM(W.prompts.total)}
+      ${L(`${noun(W.prompts.total, "prompts")}.`)}
+      ${SUB(`That is ${plural(W.prompts.words, "words")} of instructions.`)}
+      ${W.prompts.fromPhone ? SUB(`<b>${fmt(W.prompts.fromPhone)}</b> came from your phone.`) : ""}
+      ${SUB(`Your agents answered ${plural(W.agentMessages, "times")}.`)}</div>`,
+  },
+  {
+    theme: pair("fire", "night", "sun"),
+    art: () => star(88, 14, 72, C.sun, 12, 150) + circle(6, 30, 34, C.night, 420),
+    copy: () => `<div class="copy at-end">
+      ${L("Your agents worked")}
+      ${NUM(W.runs.agentHours)}
+      ${L(`${noun(W.runs.agentHours, "hours")}.`)}
+      ${SUB(`Across ${plural(W.runs.total, "turns")}.`)}
+      ${W.runs.longest ? SUB(`Longest turn: <b>${duration(W.runs.longest.minutes)}</b> on “${esc(W.runs.longest.title)}”.`) : ""}</div>`,
+  },
+  {
+    theme: pair("cobalt", "cream", "sun"),
+    art: () => pill(96, 16, 40, 7, C.sun, 200, -28) + pill(100, 26, 34, 7, C.cream, 320, -28) + pill(92, 36, 26, 7, C.sun, 440, -28),
+    copy: () => `<div class="copy at-end">
+      ${L("Threads this year")}
+      <div class="stats">
+        ${[[W.threads.byYou, "opened by you"], [W.threads.byAgents, "opened by your agents"], [W.threads.subagents, "subagents on side quests"]]
+          .map(([n, label]) => `<div class="stat">${NUM(n)}<span class="lb">${label}</span></div>`).join("")}
+      </div>
+      ${W.threads.withPullRequests ? SUB(`<b>${fmt(W.threads.withPullRequests)}</b> threads ended with a pull request.`) : ""}</div>`,
+  },
+  {
+    theme: pair("pink", "night", "fire"),
+    art: () => circle(50, 104, 124, C.fire, 150) + star(82, 76, 30, C.night, 10, 420, 0.55) + circle(90, 8, 18, C.night, 400),
+    copy: () => `<div class="copy at-top">
+      ${L("Your model of the year")}
+      ${BIG(prettyModel(topModel?.name))}
+      ${SUB(`${pct(topModel?.count ?? 0, W.runs.total)}% of your turns${W.efforts[0] ? `, mostly at ${esc(W.efforts[0].name)} effort` : ""}.`)}
+      ${ranked(W.models.slice(0, 5), "turns", (x) => prettyModel(x.name))}
+      ${W.providers.length > 1 ? SUB(W.providers.map((p) => `${esc(prettyProvider(p.name))} <b>${fmt(p.count)}</b>`).join(" · ")) : ""}</div>`,
+    show: () => W.models.length > 0,
+  },
+  {
+    theme: pair("sun", "ink", "cobalt"),
+    art: () => squiggle(13, C.cobalt) + circle(10, 34, 22, C.cobalt, 300),
+    copy: () => {
+      const max = W.topCommands[0]?.count ?? 1;
+      return `<div class="copy at-end">
+      ${L("Your agents ran")}
+      ${NUM(W.tools.commands)}
+      ${L(`shell ${noun(W.tools.commands, "commands")}.`)}
+      <div class="wall">${W.topCommands.slice(0, 9).map((c, k) => `<span style="--k:${k};--s:${Math.round(20 + 46 * Math.sqrt(c.count / max))}">${esc(c.name)}</span>`).join("")}</div>
+      ${SUB(`Plus <b>${fmt(W.tools.fileEdits)}</b> file edits, <b>${fmt(W.tools.webSearches)}</b> web searches and <b>${fmt(W.tools.reads)}</b> file reads.`)}</div>`;
+    },
+    show: () => W.tools.commands + W.tools.fileEdits > 0,
+  },
+  {
+    theme: pair("cream", "ink", "fire"),
+    art: () => circle(98, 4, 64, C.fire, 150) + ring(14, 24, 26, C.ink, 10, 380),
+    copy: () => `<div class="copy at-end">
+      ${L("You mostly wrote")}
+      ${BIG(W.languages[0]?.name ?? "")}
+      ${SUB("Ranked by the files your agents changed.")}
+      ${ranked(W.languages.slice(0, 5), "files")}</div>`,
+    show: () => W.languages.length > 0,
+  },
+  {
+    theme: pair("ink", "cream", "lime"),
+    art: () => star(92, 10, 46, C.lime, 8, 150, 0.45) + circle(-2, 40, 30, C.lime, 380),
+    copy: () => `<div class="copy at-end">
+      ${L("Your top project")}
+      ${BIG(W.projects[0]?.name ?? "")}
+      ${SUB(`${pct(W.projects[0]?.count ?? 0, W.runs.total)}% of all your turns.`)}
+      ${ranked(W.projects, "turns")}</div>`,
+    show: () => W.projects.length > 0,
+  },
+  {
+    theme: pair("night", "lime", "pink"),
+    art: () => (persona.night
+      ? circle(80, 16, 44, C.pink, 150) + circle(90, 11, 38, C.night, 260)
+      : circle(80, 16, 44, C.sun, 150)) + circle(12, 34, 5, C.lime, 500) + circle(30, 12, 3, C.lime, 560),
+    copy: () => {
+      const max = Math.max(1, ...W.hours);
+      return `<div class="copy at-end">
+      ${L("You are a")}
+      ${BIG(persona.name)}
+      ${SUB(`${persona.line} Peak hour: <b>${hourLabel(peakHour)}</b>.`)}
+      <div class="clock">${W.hours.map((v, h) => `<i class="${h === peakHour ? "peak" : ""}" style="--k:${h};--h:${Math.max(2, (v / max) * 100)}%"></i>`).join("")}</div>
+      <div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div></div>`;
+    },
+  },
+  {
+    theme: pair("lime", "plum", "pink"),
+    art: () => star(14, 12, 34, C.pink, 6, 150, 0.5) + pill(100, 60, 50, 9, C.plum, 350, -14),
+    copy: () => {
+      const max = Math.max(1, ...W.weekdays);
+      return `<div class="copy at-end">
+      ${NUM(W.longestStreak?.days ?? 0)}
+      ${L(`${noun(W.longestStreak?.days ?? 0, "days")} in a row.`)}
+      ${W.longestStreak ? SUB(`${dayLabel(W.longestStreak.start)} to ${dayLabel(W.longestStreak.end)}. Your longest streak.`) : ""}
+      ${W.busiestDay ? SUB(`Busiest day: <b>${dayLabel(W.busiestDay.date)}</b>, with ${plural(W.busiestDay.runs, "turns")}.`) : ""}
+      <div class="week">${W.weekdays.map((v, d) => `<div class="${d === peakWeekday ? "max" : ""}"><span style="--k:${d};--z:${Math.round(22 + 78 * (v / max))}%"></span>${WEEKDAYS[d].slice(0, 3)}</div>`).join("")}</div>
+      ${SUB(`${WEEKDAYS[peakWeekday]} was your day.`)}</div>`;
+    },
+    show: () => W.longestStreak != null,
+  },
+  {
+    theme: pair("fire", "night", "sun"),
+    art: () => circle(50, 30, 150, C.sun, 100) + circle(50, 30, 60, C.fire, 350),
+    copy: () => `<div class="copy at-end">
+      ${L("Your biggest context")}
+      ${BIG(compact(W.biggestContext))}
+      ${L("tokens in one turn.")}
+      <div class="facts">
+        ${[[W.tools.compactions, "context compactions"], [W.usageLimits, "usage limits hit"], [W.interrupts, "times you hit stop"], [W.overloaded, "“API overloaded” retries"]]
+          .map(([n, label]) => `<div>${NUM(n)}<p>${label}</p></div>`).join("")}
+      </div></div>`,
+    show: () => W.biggestContext > 0,
+  },
+  {
+    theme: pair("cobalt", "cream", "sun"),
+    art: () => circle(100, 0, 50, C.sun, 0) + circle(0, 100, 40, C.pink, 100),
+    copy: () => `<div class="copy">
+      ${L(`Your ${W.year}, in one card.`)}
+      <canvas class="card" id="card" width="1080" height="1350" aria-label="Share card"></canvas>
+      <div class="actions"><button id="save">Save image</button><button class="alt" id="replay">Replay</button></div></div>`,
+  },
+].filter((s) => !s.show || s.show());
+
+const story = document.getElementById("story");
+const slidesEl = document.getElementById("slides");
+const barsEl = document.getElementById("bars");
+slidesEl.innerHTML = slides
+  .map((s) => `<section class="slide" style="--bg:${s.theme.bg};--ink:${s.theme.ink};--pop:${s.theme.pop}"><div class="art">${s.art()}</div>${s.copy()}</section>`)
+  .join("");
+barsEl.innerHTML = slides.map(() => `<div class="bar"><i></i></div>`).join("");
+const sections = [...slidesEl.children];
+const bars = [...barsEl.children];
+sections.forEach((s) => s.querySelectorAll(".ln").forEach((el, d) => el.style.setProperty("--d", d)));
+
+function fitText() {
+  for (const box of document.querySelectorAll(".fit")) {
+    const inner = box.firstElementChild;
+    box.style.fontSize = "";
+    const copy = box.closest(".copy");
+    const { paddingLeft, paddingRight } = getComputedStyle(copy);
+    const content = copy.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    const column = box.closest(".stat, .facts > div") ? content * 0.55 : content;
+    const width = inner.scrollWidth;
+    if (width > column) box.style.fontSize = `${parseFloat(getComputedStyle(box).fontSize) * (column / width) * 0.98}px`;
+  }
+}
+
+const SLIDE_MS = 7000;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let index = -1;
+let elapsed = 0;
+let paused = false;
+let last = performance.now();
+let wipe = null;
+
+function countUp(el) {
+  const target = Number(el.dataset.count);
+  if (reduceMotion || target < 10) return void (el.textContent = fmt(target));
+  const start = performance.now() + 300;
+  const tick = (now) => {
+    const t = Math.max(0, Math.min(1, (now - start) / 1500));
+    el.textContent = fmt(Math.round(target * (1 - Math.pow(1 - t, 4))));
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  el.textContent = "0";
+  requestAnimationFrame(tick);
+}
+
+function show(next, origin) {
+  next = Math.max(0, Math.min(sections.length - 1, next));
+  if (next === index) return;
+  wipe?.finish();
+  const prev = sections[index];
+  prev?.classList.add("under");
+  const forward = next > index;
+  index = next;
+  elapsed = 0;
+  const slide = sections[index];
+  const { theme } = slides[index];
+  story.style.setProperty("--bg", theme.bg);
+  story.style.setProperty("--ink", theme.ink);
+  slide.classList.add("on");
+  slide.querySelectorAll("[data-count]").forEach(countUp);
+  bars.forEach((bar, i) => { bar.firstChild.style.width = i < index ? "100%" : "0"; });
+  if (prev && !reduceMotion) {
+    const { width, height } = story.getBoundingClientRect();
+    const [x, y] = origin ?? [forward ? width : 0, height / 2];
+    wipe = slide.animate(
+      [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(width, height) * 1.05}px at ${x}px ${y}px)` }],
+      { duration: 800, easing: "cubic-bezier(0.76, 0, 0.24, 1)" },
+    );
+    wipe.onfinish = () => { prev.classList.remove("on", "under"); wipe = null; };
+  } else prev?.classList.remove("on", "under");
+  if (index === sections.length - 1) drawCard();
+}
+
+function frame(now) {
+  const dt = now - last;
+  last = now;
+  if (!paused && index < sections.length - 1) {
+    elapsed += dt;
+    bars[index].firstChild.style.width = `${Math.min(100, (elapsed / SLIDE_MS) * 100)}%`;
+    if (elapsed >= SLIDE_MS) show(index + 1);
+  }
+  requestAnimationFrame(frame);
+}
+
+story.addEventListener("click", (e) => {
+  if (e.target.closest("button")) return;
+  const { left, top, width } = story.getBoundingClientRect();
+  const x = e.clientX - left;
+  show(x < width * 0.3 ? index - 1 : index + 1, [x, e.clientY - top]);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") show(index + 1);
+  else if (e.key === "ArrowLeft") show(index - 1);
+  else if (e.key === " ") {
+    e.preventDefault();
+    paused = !paused;
+  }
+});
+document.addEventListener("visibilitychange", () => { last = performance.now(); });
+
+function drawCard() {
+  const canvas = document.getElementById("card");
+  const ctx = canvas.getContext("2d");
+  const { width: w, height: h } = canvas;
+  const family = '"Wrap", sans-serif';
+  const ink = C.plum;
+
+  ctx.fillStyle = C.lime;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = C.pink;
+  ctx.beginPath();
+  ctx.arc(930, 210, 270, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(990, 1250);
+  ctx.rotate(0.3);
+  ctx.fillStyle = C.fire;
+  ctx.beginPath();
+  for (let i = 0; i < 24; i++) {
+    const r = i % 2 ? 120 : 190;
+    const a = (Math.PI * i) / 12;
+    ctx.lineTo(r * Math.sin(a), -r * Math.cos(a));
+  }
+  ctx.fill();
+  ctx.restore();
+
+  const setFont = (size, weight, stretch) => {
+    if ("fontStretch" in ctx) ctx.fontStretch = stretch;
+    ctx.font = `${weight} ${size}px ${family}`;
+  };
+  const text = (value, x, y, size, weight = 800, stretch = "normal") => {
+    setFont(size, weight, stretch);
+    ctx.fillStyle = ink;
+    ctx.fillText(value, x, y);
+  };
+  const fit = (value, max, size, weight, stretch = "normal") => {
+    let s = size;
+    setFont(s, weight, stretch);
+    while (s > 20 && ctx.measureText(value).width > max) setFont((s -= 2), weight, stretch);
+    return s;
+  };
+
+  text("T3 CODE WRAPPED", 76, 120, 38, 900, "condensed");
+  text(String(W.year), 66, 370, 270, 900);
+  text(type.name, 76, 480, fit(type.name, 900, 84, 900, "semi-condensed"), 900, "semi-condensed");
+  text(`${persona.name}. Peak hour ${hourLabel(peakHour)}.`, 76, 538, 36, 600);
+
+  const stats = [
+    [fmt(W.prompts.total), "prompts"],
+    [fmt(W.runs.agentHours), "agent hours"],
+    [fmt(W.runs.total), "turns"],
+    [fmt(W.tools.commands), "shell commands"],
+    [fmt(W.tools.filesTouched), "files changed"],
+    [fmt(W.threads.subagents), "subagents"],
+  ];
+  stats.forEach(([n, label], i) => {
+    const x = 76 + (i % 2) * 470;
+    const y = 690 + Math.floor(i / 2) * 160;
+    text(n, x, y, fit(n, 430, 104, 900, "condensed"), 900, "condensed");
+    text(label, x, y + 42, 32, 700);
+  });
+
+  ctx.fillStyle = ink;
+  ctx.fillRect(76, 1060, 640, 6);
+  const facts = [
+    ["Model", prettyModel(topModel?.name)],
+    ["Language", W.languages[0]?.name ?? "None"],
+    ["Command", W.topCommands[0]?.name ?? "None"],
+    ["Streak", plural(W.longestStreak?.days ?? 0, "days")],
+  ];
+  facts.forEach(([label, value], i) => {
+    const x = 76 + (i % 2) * 340;
+    const y = 1130 + Math.floor(i / 2) * 100;
+    text(label.toUpperCase(), x, y, 24, 800, "condensed");
+    text(value, x, y + 44, fit(value, 310, 42, 850), 850);
+  });
+}
+
+document.getElementById("slides").addEventListener("click", (e) => {
+  if (e.target.id === "save") {
+    document.getElementById("card").toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `t3code-wrapped-${W.year}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  } else if (e.target.id === "replay") show(0);
+});
+
+Promise.all([document.fonts.load('900 100px "Wrap"'), document.fonts.ready]).then(() => {
+  fitText();
+  addEventListener("resize", fitText);
+  show(0);
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

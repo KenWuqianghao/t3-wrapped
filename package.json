@@ -1,0 +1,10 @@
+{
+  "name": "t3code-wrapped",
+  "version": "0.1.0",
+  "description": "Your year in T3 Code, as a story you can share.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "t3code-wrapped": "src/cli.mjs" },
+  "files": ["src"],
+  "engines": { "node": ">=22.13" }
+}
