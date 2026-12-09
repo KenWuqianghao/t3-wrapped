@@ -12,9 +12,9 @@ The tool reads your local T3 Code database in read-only mode. It writes one HTML
 ## Run it
 
 ```sh
-npx github:KenWuqianghao/t3code-wrapped
+npx t3code-wrapped
 # or
-pnpm dlx github:KenWuqianghao/t3code-wrapped
+pnpm dlx t3code-wrapped
 ```
 
 or, from a clone of this repository:

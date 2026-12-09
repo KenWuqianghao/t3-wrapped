@@ -3,8 +3,29 @@
   "version": "0.1.0",
   "description": "Your year in T3 Code, as a story you can share.",
   "license": "MIT",
+  "author": "Ken Wu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KenWuqianghao/t3code-wrapped.git"
+  },
+  "homepage": "https://github.com/KenWuqianghao/t3code-wrapped#readme",
+  "bugs": {
+    "url": "https://github.com/KenWuqianghao/t3code-wrapped/issues"
+  },
+  "keywords": [
+    "t3code",
+    "wrapped",
+    "year-in-review",
+    "cli"
+  ],
   "type": "module",
-  "bin": { "t3code-wrapped": "src/cli.mjs" },
-  "files": ["src"],
-  "engines": { "node": ">=22.13" }
+  "bin": {
+    "t3code-wrapped": "src/cli.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  }
 }
