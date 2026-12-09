@@ -33,16 +33,28 @@ node src/cli.mjs
 
 The page opens in your browser. Use the arrow keys or tap to move between slides. Press Space to pause.
 
+## Styles
+
+The page has five color styles. It opens in the style for your archetype. Click the palette button in the top right to change the style. The share card uses the style that you choose.
+
+| Style | Default for |
+|---|---|
+| Acid | The Conductor |
+| Terminal | The Operator |
+| Paper | The Researcher |
+| Hi-Vis | The Builder |
+| Sunset | The Explorer |
+
 ## Share it
 
-The last slide shows your share card.
+The share button in the top right is on every slide. The last slide shows your share card.
 
-- **Post on X** copies the card to your clipboard and opens a post with your stats. Paste the image into the post. On a phone, the button opens the share sheet with the image attached.
+- **Share** and **Post on X** copy the card to your clipboard and open a post with your stats. Paste the image into the post. On a phone, the buttons open the share sheet with the image attached.
 - **Save image** downloads the card as a PNG.
 
 Use `#T3Wrapped` so that other people can find your card.
 
-<img src="https://raw.githubusercontent.com/KenWuqianghao/t3-wrapped/master/assets/card.png" width="360" alt="Share card: The Conductor, Night Owl, 693 prompts, 313 agent hours">
+<img src="https://raw.githubusercontent.com/KenWuqianghao/t3-wrapped/master/assets/card.png" width="360" alt="Example share card in the Acid style">
 
 ## Options
 
