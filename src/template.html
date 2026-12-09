@@ -547,7 +547,7 @@ function drawCard() {
   });
 
   ctx.fillStyle = ink;
-  ctx.fillRect(76, 1060, 640, 6);
+  ctx.fillRect(76, 1084, 640, 6);
   const facts = [
     ["Model", prettyModel(topModel?.name)],
     ["Language", W.languages[0]?.name ?? "None"],
@@ -556,7 +556,7 @@ function drawCard() {
   ];
   facts.forEach(([label, value], i) => {
     const x = 76 + (i % 2) * 340;
-    const y = 1130 + Math.floor(i / 2) * 100;
+    const y = 1146 + Math.floor(i / 2) * 98;
     text(label.toUpperCase(), x, y, 24, 800, "condensed");
     text(value, x, y + 44, fit(value, 310, 42, 850), 850);
   });
