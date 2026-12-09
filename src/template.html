@@ -152,8 +152,24 @@
   .ctl svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .ctl circle { fill: currentColor; stroke: none; }
   #mute .off, #mute[aria-pressed="true"] .on { display: none; }
+  .sheet { --bg: var(--c-deep); --ink: var(--c-bright); position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 12px; padding: 22px 18px 20px; background: var(--bg); color: var(--ink); }
+  .sheet[hidden] { display: none; }
+  .sheet-top { display: flex; justify-content: space-between; align-items: center; }
+  .tabs { display: flex; gap: 8px; }
+  .tab { padding: 9px 18px; color: var(--ink); background: transparent; box-shadow: inset 0 0 0 2.5px var(--ink); }
+  .tab[aria-pressed="true"] { color: var(--bg); background: var(--ink); }
+  .x { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; }
+  .x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+  .preview { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+  .preview img, .preview video { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 16px 40px rgb(0 0 0 / 0.35); }
+  .making { font-weight: 800; font-size: 20px; }
+  .sheet textarea { font: 600 16px/1.4 var(--font); color: var(--c-ink); background: var(--c-paper); border: 0; border-radius: 14px; padding: 12px 14px; resize: none; user-select: text; flex: none; }
+  .count { margin-top: -6px; text-align: right; font-size: 13px; font-weight: 700; opacity: 0.8; }
+  .count.over { color: var(--c-hot); opacity: 1; }
+  .row { display: flex; gap: 10px; }
+  button:disabled { opacity: 0.4; cursor: default; }
   #mute[aria-pressed="true"] .off { display: inline; }
-  .toast { position: absolute; z-index: 25; right: 12px; top: 76px; max-width: calc(100% - 32px); width: max-content; padding: 10px 18px; border-radius: 999px; font-weight: 750; font-size: 15px; text-align: center; color: var(--bg); background: var(--ink); opacity: 0; pointer-events: none; }
+  .toast { position: absolute; z-index: 40; right: 12px; top: 76px; max-width: calc(100% - 32px); width: max-content; padding: 10px 18px; border-radius: 999px; font-weight: 750; font-size: 15px; text-align: center; color: var(--bg); background: var(--ink); opacity: 0; pointer-events: none; }
   .toast.show { animation: toast 2.6s ease-out forwards; }
   @keyframes toast { 0% { opacity: 0; transform: translateY(-6px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
   button:focus-visible { outline: 3px solid var(--pop); outline-offset: 3px; }
@@ -177,6 +193,16 @@
     <button id="mute" aria-label="Mute" title="Mute (M)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
     <button id="share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
   </div>
+  <section class="sheet" id="sheet" hidden aria-label="Share">
+    <div class="sheet-top">
+      <div class="tabs"><button class="tab" id="tab-image">Image</button><button class="tab" id="tab-video">Video</button></div>
+      <button class="x" id="close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="preview" id="preview"></div>
+    <textarea id="post-text" rows="5" spellcheck="false" aria-label="Post text"></textarea>
+    <p class="count" id="count"></p>
+    <div class="row"><button id="send">Post on X</button><button class="alt" id="download">Save image</button></div>
+  </section>
   <p class="toast" id="toast" role="status"></p>
 </main>
 <script id="wrapped-data" type="application/json">/*__WRAPPED_DATA__*/null</script>
@@ -215,7 +241,7 @@ const STYLES = [
       kick: "x.....x...x.....", snare: "....x.......x...", hat: "..x...x...x...x.", bass: "x.....x.x.....x.", arp: "0.2.1.2.0.2.3.2." },
   },
 ];
-const V = Object.fromEntries(Object.keys(STYLES[0].colors).map((slot) => [slot, `var(--${slot})`]));
+const V = Object.fromEntries(Object.keys(STYLES[0].colors).map((slot) => [slot, `var(--c-${slot})`]));
 const pair = (bg, ink, pop) => ({ bg: V[bg], ink: V[ink], pop: V[pop] });
 
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
@@ -546,7 +572,7 @@ const slides = [
     copy: () => `<div class="copy">
       ${L(`Your ${W.year}, in one card.`)}
       <canvas class="card" id="card" width="1080" height="1350" aria-label="Share card"></canvas>
-      <div class="actions"><button id="post">Post on X</button><button class="alt" id="save">Save image</button><button class="alt" id="replay">Replay</button></div></div>`,
+      <div class="actions"><button id="post">Share</button><button class="alt" id="save">Save image</button><button class="alt" id="replay">Replay</button></div></div>`,
   },
 ].filter((s) => !s.show || s.show());
 
@@ -647,13 +673,16 @@ function frame(now) {
 }
 
 story.addEventListener("click", (e) => {
-  if (e.target.closest("button")) return;
+  if (e.target.closest("button, .sheet")) return;
   const { left, top, width } = story.getBoundingClientRect();
   const x = e.clientX - left;
   show(x < width * 0.3 ? index - 1 : index + 1, [x, e.clientY - top]);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") show(index + 1);
+  if (e.target.closest?.("textarea")) return;
+  if (e.key === "Escape" && share.open) closeSheet();
+  else if (share.open) return;
+  else if (e.key === "ArrowRight") show(index + 1);
   else if (e.key === "ArrowLeft") show(index - 1);
   else if (e.key === "m") toggleSound();
   else if (e.key === " ") {
@@ -673,11 +702,43 @@ const unlock = () => {
 addEventListener("pointerdown", unlock);
 addEventListener("keydown", unlock);
 
-function drawCard() {
-  const canvas = document.getElementById("card");
+function painter(ctx) {
+  const setFont = (size, weight, stretch = "normal") => {
+    if ("fontStretch" in ctx) ctx.fontStretch = stretch;
+    ctx.font = `${weight} ${size}px "Wrap", sans-serif`;
+  };
+  return {
+    setFont,
+    text(value, x, y, size, weight, stretch, color) {
+      setFont(size, weight, stretch);
+      ctx.fillStyle = color;
+      ctx.fillText(value, x, y);
+    },
+    fit(value, max, size, weight, stretch = "normal") {
+      let s = size;
+      setFont(s, weight, stretch);
+      while (s > 20 && ctx.measureText(value).width > max) setFont((s -= 2), weight, stretch);
+      return s;
+    },
+  };
+}
+
+function starPath(ctx, x, y, outer, inner, points, rotation) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 ? inner : outer;
+    const a = (Math.PI * i) / points;
+    ctx.lineTo(r * Math.sin(a), -r * Math.cos(a));
+  }
+  ctx.restore();
+}
+
+function drawCard(canvas = document.getElementById("card")) {
   const ctx = canvas.getContext("2d");
   const { width: w, height: h } = canvas;
-  const family = '"Wrap", sans-serif';
   const ink = C.deep;
 
   ctx.fillStyle = C.bright;
@@ -686,34 +747,12 @@ function drawCard() {
   ctx.beginPath();
   ctx.arc(930, 210, 270, 0, Math.PI * 2);
   ctx.fill();
-  ctx.save();
-  ctx.translate(990, 1250);
-  ctx.rotate(0.3);
+  starPath(ctx, 990, 1250, 190, 120, 12, 0.3);
   ctx.fillStyle = C.hot;
-  ctx.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const r = i % 2 ? 120 : 190;
-    const a = (Math.PI * i) / 12;
-    ctx.lineTo(r * Math.sin(a), -r * Math.cos(a));
-  }
   ctx.fill();
-  ctx.restore();
 
-  const setFont = (size, weight, stretch) => {
-    if ("fontStretch" in ctx) ctx.fontStretch = stretch;
-    ctx.font = `${weight} ${size}px ${family}`;
-  };
-  const text = (value, x, y, size, weight = 800, stretch = "normal") => {
-    setFont(size, weight, stretch);
-    ctx.fillStyle = ink;
-    ctx.fillText(value, x, y);
-  };
-  const fit = (value, max, size, weight, stretch = "normal") => {
-    let s = size;
-    setFont(s, weight, stretch);
-    while (s > 20 && ctx.measureText(value).width > max) setFont((s -= 2), weight, stretch);
-    return s;
-  };
+  const { setFont, fit, text: paint } = painter(ctx);
+  const text = (value, x, y, size, weight = 800, stretch = "normal") => paint(value, x, y, size, weight, stretch, ink);
 
   text("T3 WRAPPED", 76, 120, 38, 900, "condensed");
   setFont(30, 800, "semi-condensed");
@@ -753,6 +792,187 @@ function drawCard() {
   });
 }
 
+const VIDEO = { width: 1080, height: 1920, stat: 3.2, card: 4.6, wipe: 0.6 };
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const easeOut = (x) => 1 - (1 - clamp01(x)) ** 3;
+const springOut = (x) => {
+  const t = clamp01(x);
+  return Math.max(0, 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2);
+};
+
+/** The scenes of the share video, with start times in seconds. */
+function videoScenes() {
+  const scenes = [
+    { theme: ["deep", "bright", "accent"], kind: "intro", length: VIDEO.stat },
+    { theme: ["bright", "deep", "accent"], label: "You sent", n: W.prompts.total, unit: `${noun(W.prompts.total, "prompts")}.` },
+    { theme: ["hot", "dusk", "glow"], label: "Your agents worked", n: W.runs.agentHours, unit: `${noun(W.runs.agentHours, "hours")}.`, show: W.runs.agentHours >= 1 },
+    { theme: ["glow", "ink", "cool"], label: "Your agents ran", n: W.tools.commands, unit: `${noun(W.tools.commands, "shell commands")}.`, show: W.tools.commands > 0 },
+    { theme: ["dusk", "bright", "accent"], label: "You are", word: type.name, unit: `and a ${persona.name}.` },
+    { theme: ["cool", "paper", "glow"], kind: "card", length: VIDEO.card },
+  ].filter((scene) => scene.show ?? true);
+  let start = 0;
+  for (const scene of scenes) {
+    scene.start = start;
+    scene.length ??= VIDEO.stat;
+    start += scene.length;
+  }
+  return scenes;
+}
+
+function drawScene(ctx, scene, u, i, card) {
+  const { width: w, height: h } = ctx.canvas;
+  const [bg, ink, pop] = scene.theme.map((slot) => C[slot]);
+  const { text, fit } = painter(ctx);
+  const rise = (delay) => easeOut((u - delay) / 0.5);
+  const at = (value, x, y, size, weight, stretch, delay) => {
+    ctx.globalAlpha = rise(delay);
+    text(value, x, y + (1 - rise(delay)) * 60, size, weight, stretch, ink);
+    ctx.globalAlpha = 1;
+  };
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const side = i % 2 ? 0.15 : 0.85;
+  ctx.fillStyle = pop;
+  ctx.beginPath();
+  ctx.arc(w * side, h * 0.17, 340 * springOut(u / 0.8), 0, Math.PI * 2);
+  ctx.fill();
+  starPath(ctx, w * (1 - side), h * 0.4, 130 * springOut((u - 0.2) / 0.8), 80 * springOut((u - 0.2) / 0.8), 12, u * 0.5);
+  ctx.fill();
+
+  if (scene.kind === "intro") {
+    const marquee = `T3 WRAPPED / ${W.year} / `.repeat(8);
+    for (const [y, rot, fill, color, dir] of [[0.2, -0.12, C.bright, C.deep, 1], [0.33, 0.09, C.accent, C.deep, -1]]) {
+      ctx.save();
+      ctx.translate(w / 2, h * y);
+      ctx.rotate(rot);
+      ctx.fillStyle = fill;
+      ctx.fillRect(-w, -70, w * 2, 140);
+      text(marquee, -w - ((u * 260 * dir) % 900) - 450, 34, 96, 900, "condensed", color);
+      ctx.restore();
+    }
+    at(String(W.year), 70, 1500, 330, 900, "normal", 0.3);
+    at("Your year in T3 Code.", 80, 1620, 72, 800, "normal", 0.5);
+  } else if (scene.kind === "card") {
+    const lift = (1 - easeOut(u / 0.7)) * 400;
+    const scale = 0.86;
+    ctx.save();
+    ctx.translate(w / 2, 300 + (card.height * scale) / 2 + lift);
+    ctx.rotate(-0.035);
+    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+    ctx.shadowBlur = 60;
+    ctx.shadowOffsetY = 30;
+    ctx.drawImage(card, (-card.width * scale) / 2, (-card.height * scale) / 2, card.width * scale, card.height * scale);
+    ctx.restore();
+    const size = fit(SHARE_CMD, 800, 84, 850);
+    const width = ctx.measureText(SHARE_CMD).width + 100;
+    ctx.globalAlpha = rise(0.8);
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.roundRect((w - width) / 2, 1640, width, 140, 70);
+    ctx.fill();
+    text(SHARE_CMD, (w - width) / 2 + 50, 1738, size, 850, "normal", bg);
+    ctx.globalAlpha = 1;
+  } else {
+    at(scene.label, 80, 1150, 76, 800, "normal", 0.1);
+    if (scene.word) at(scene.word, 72, 1420, fit(scene.word, 940, 230, 900, "condensed"), 900, "condensed", 0.3);
+    else {
+      const shown = Math.round(scene.n * easeOut((u - 0.3) / 1.5));
+      at(fmt(shown), 66, 1440, fit(fmt(scene.n), 950, 330, 900, "condensed"), 900, "condensed", 0.2);
+    }
+    at(scene.unit, 80, 1580, 84, 800, "normal", 0.5);
+  }
+}
+
+function drawVideoFrame(ctx, scenes, t, card) {
+  const i = Math.max(0, scenes.findLastIndex((scene) => scene.start <= t));
+  const scene = scenes[i];
+  const u = t - scene.start;
+  if (i === 0 || u >= VIDEO.wipe) return drawScene(ctx, scene, u, i, card);
+  const prev = scenes[i - 1];
+  drawScene(ctx, prev, prev.length, i - 1, card);
+  const { width: w, height: h } = ctx.canvas;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(w, h / 2, Math.hypot(w, h) * 1.05 * easeOut(u / VIDEO.wipe), 0, Math.PI * 2);
+  ctx.clip();
+  drawScene(ctx, scene, u, i, card);
+  ctx.restore();
+}
+
+const VIDEO_TYPES = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+
+/** Plays the scenes in real time on a canvas and records them with the music. */
+async function makeVideo(onProgress) {
+  const card = document.createElement("canvas");
+  card.width = 1080;
+  card.height = 1350;
+  drawCard(card);
+  const canvas = document.createElement("canvas");
+  canvas.width = VIDEO.width;
+  canvas.height = VIDEO.height;
+  const ctx = canvas.getContext("2d");
+  const scenes = videoScenes();
+  const total = scenes.at(-1).start + scenes.at(-1).length;
+  const m = STYLES[styleIndex].music;
+
+  const ac = new AudioContext();
+  const dest = ac.createMediaStreamDestination();
+  const comp = ac.createDynamicsCompressor();
+  comp.connect(dest);
+  const music = ac.createGain();
+  music.connect(comp);
+  const fx = ac.createGain();
+  fx.gain.value = 0.9;
+  fx.connect(comp);
+  const t0 = ac.currentTime + 0.3;
+  music.gain.setValueAtTime(0.5, t0);
+  music.gain.setValueAtTime(0.5, t0 + total - 1);
+  music.gain.linearRampToValueAtTime(0, t0 + total);
+  const sixteenth = 60 / m.bpm / 4;
+  let step = 0;
+  const pumpMusic = () => {
+    for (; step * sixteenth < total && t0 + step * sixteenth < ac.currentTime + 0.3; step++) {
+      scheduleStep(ac, music, t0 + step * sixteenth, m, Math.floor(step / 16) + ENTRY.arp, step % 16);
+    }
+  };
+  pumpMusic();
+  scenes.forEach((scene, i) => {
+    const at = t0 + scene.start;
+    if (i > 0) SFX.whoosh(ac, fx, at, m);
+    if (scene.n >= 10) {
+      SFX.riser(ac, fx, at + 0.3, m);
+      SFX.land(ac, fx, at + 1.8, m);
+    }
+    if (scene.kind === "card") SFX.card(ac, fx, at + 0.5, m);
+  });
+
+  const mimeType = VIDEO_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
+  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 10_000_000 });
+  const chunks = [];
+  recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const stopped = new Promise((resolve) => (recorder.onstop = resolve));
+  drawVideoFrame(ctx, scenes, 0, card);
+  recorder.start(1000);
+  await new Promise((resolve) => {
+    const tick = () => {
+      pumpMusic();
+      const t = ac.currentTime - t0;
+      drawVideoFrame(ctx, scenes, Math.max(0, Math.min(total, t)), card);
+      onProgress(clamp01(t / total));
+      if (t < total + 0.2) requestAnimationFrame(tick);
+      else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+  recorder.stop();
+  await stopped;
+  ac.close();
+  const type = recorder.mimeType || mimeType;
+  return new File(chunks, `t3-wrapped-${W.year}.${type.includes("mp4") ? "mp4" : "webm"}`, { type });
+}
+
 const SHARE_CMD = "npx t3-wrapped";
 const REPO_URL = "https://github.com/KenWuqianghao/t3-wrapped";
 
@@ -785,10 +1005,10 @@ function toast(message) {
   el.classList.add("show");
 }
 
-function saveImage(blob) {
+function saveFile(file) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `t3-wrapped-${W.year}.png`;
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -796,8 +1016,9 @@ function saveImage(blob) {
 function applyStyle(i) {
   styleIndex = (i + STYLES.length) % STYLES.length;
   C = STYLES[styleIndex].colors;
-  for (const [slot, color] of Object.entries(C)) story.style.setProperty(`--${slot}`, color);
+  for (const [slot, color] of Object.entries(C)) story.style.setProperty(`--c-${slot}`, color);
   sound.use(STYLES[styleIndex].music);
+  forgetVideo();
   if (index === sections.length - 1) drawCard();
 }
 
@@ -805,12 +1026,94 @@ function toggleSound() {
   document.getElementById("mute").setAttribute("aria-pressed", String(sound.toggle()));
 }
 
-async function post() {
+/** The share panel. `media` is the attachment the user picked. */
+const share = { open: false, media: "image", image: null, video: null, progress: null, resume: false };
+const sheet = document.getElementById("sheet");
+const postInput = document.getElementById("post-text");
+const canShareFiles = (file) => matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] });
+
+postInput.addEventListener("input", () => renderSheet());
+
+function renderSheet() {
+  sheet.hidden = !share.open;
+  if (!share.open) return;
+  for (const media of ["image", "video"]) document.getElementById(`tab-${media}`).setAttribute("aria-pressed", String(share.media === media));
+  const preview = document.getElementById("preview");
+  if (share.media === "image") preview.innerHTML = share.image ? `<img src="${share.image.url}" alt="Share card">` : "";
+  else if (share.video) preview.innerHTML = `<video src="${share.video.url}" controls playsinline loop></video>`;
+  else if (share.progress !== null) preview.innerHTML = `<p class="making">Making video ${Math.round(share.progress * 100)}%</p>`;
+  else preview.innerHTML = `<button id="make">Make video</button>`;
+  const length = postInput.value.length + 24;
+  const count = document.getElementById("count");
+  count.textContent = `${length}/280`;
+  count.classList.toggle("over", length > 280);
+  const ready = share.media === "image" || share.video;
+  for (const id of ["send", "download"]) document.getElementById(id).disabled = !ready;
+  document.getElementById("download").textContent = share.media === "image" ? "Save image" : "Save video";
+}
+
+function forgetVideo() {
+  if (share.video) URL.revokeObjectURL(share.video.url);
+  share.video = null;
+}
+
+async function openSheet() {
+  if (!postInput.value) postInput.value = postText();
+  if (!share.open) share.resume = paused;
+  share.open = true;
+  paused = true;
+  renderSheet();
   drawCard();
-  const text = postText();
   const blob = await cardBlob();
-  const file = new File([blob], `t3-wrapped-${W.year}.png`, { type: "image/png" });
-  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+  if (share.image) URL.revokeObjectURL(share.image.url);
+  share.image = { file: new File([blob], `t3-wrapped-${W.year}.png`, { type: "image/png" }), url: URL.createObjectURL(blob) };
+  renderSheet();
+}
+
+function closeSheet() {
+  share.open = false;
+  paused = share.resume;
+  renderSheet();
+}
+
+function pick(media) {
+  share.media = media;
+  renderSheet();
+}
+
+async function make() {
+  if (share.progress !== null) return;
+  share.progress = 0;
+  renderSheet();
+  try {
+    const file = await makeVideo((progress) => {
+      share.progress = progress;
+      if (share.media === "video") renderSheet();
+    });
+    share.video = { file, url: URL.createObjectURL(file) };
+    if (!file.type.includes("mp4")) toast("X needs MP4. Make the video in Chrome or Edge.");
+  } catch (err) {
+    toast("This browser cannot make the video.");
+    console.error(err);
+  }
+  share.progress = null;
+  renderSheet();
+}
+
+function current() {
+  return share.media === "image" ? share.image?.file : share.video?.file;
+}
+
+function download() {
+  const file = current();
+  if (file) saveFile(file);
+}
+
+async function send() {
+  const file = current();
+  if (!file) return;
+  const text = postInput.value.trim();
+  if (canShareFiles(file)) {
     try {
       await navigator.share({ files: [file], text: `${text}\n${REPO_URL}` });
       return;
@@ -818,17 +1121,20 @@ async function post() {
       if (err.name === "AbortError") return;
     }
   }
-  let copied = false;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-    copied = true;
-  } catch {
-    saveImage(blob);
-  }
+  let message = "Video saved. Attach it to your post.";
+  if (share.media === "image") {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]);
+      message = "Image copied. Paste it into your post.";
+    } catch {
+      saveFile(file);
+      message = "Image saved. Attach it to your post.";
+    }
+  } else saveFile(file);
   const intent = `https://x.com/intent/post?${new URLSearchParams({ text, url: REPO_URL })}`;
   const opened = window.open(intent, "_blank");
   if (opened) opened.opener = null;
-  toast(copied ? "Image copied. Paste it into your post." : "Image saved. Attach it to your post.");
+  toast(message);
   if (!opened) location.href = intent;
 }
 
@@ -839,10 +1145,16 @@ function nextStyle() {
 }
 
 const ACTIONS = {
-  post,
-  share: post,
+  post: openSheet,
+  share: openSheet,
+  close: closeSheet,
+  "tab-image": () => pick("image"),
+  "tab-video": () => pick("video"),
+  make,
+  send,
+  download,
   style: nextStyle,
-  save: () => cardBlob().then(saveImage),
+  save: () => cardBlob().then((blob) => saveFile(new File([blob], `t3-wrapped-${W.year}.png`, { type: "image/png" }))),
   replay: () => show(0),
   mute: toggleSound,
 };

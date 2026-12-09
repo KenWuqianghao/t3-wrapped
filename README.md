@@ -49,10 +49,16 @@ The page makes the music and the sound effects in your browser with the Web Audi
 
 ## Share it
 
-The share button in the top right is on every slide. The last slide shows your share card.
+Click the share button in the top right of any slide, or **Share** on the last slide. The share panel opens.
 
-- **Share** and **Post on X** copy the card to your clipboard and open a post with your stats. Paste the image into the post. On a phone, the buttons open the share sheet with the image attached.
-- **Save image** downloads the card as a PNG.
+1. Pick **Image** for the share card, or **Video** for a 20-second clip with music. Click **Make video** to make the clip. Keep the tab open while the video records.
+2. Change the post text if you want to.
+3. Click **Post on X**. X opens with your text.
+   - For the image: the page copies the image to your clipboard. Paste it into the post.
+   - For the video: the page saves the video file. Attach it to the post.
+   - On a phone: the system share sheet opens with the text and the file.
+
+X links cannot attach files, so you must paste or attach the media yourself. The video is MP4 (H.264) in Chrome, Edge, and Safari. Firefox can make only WebM, which X does not accept.
 
 Use `#T3Wrapped` so that other people can find your card.
 
