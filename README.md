@@ -1,12 +1,12 @@
-# t3code-wrapped
+# T3 Wrapped
 
 Your year in [T3 Code](https://github.com/pingdotgg/t3code), as a set of story slides and a share card.
 
 ```sh
-npx t3code-wrapped
+npx t3-wrapped
 ```
 
-![Four story slides: prompts, shell commands, Night Owl, and the share card](https://raw.githubusercontent.com/KenWuqianghao/t3code-wrapped/master/assets/slides.jpg)
+![Four story slides: prompts, shell commands, Night Owl, and the share card](https://raw.githubusercontent.com/KenWuqianghao/t3-wrapped/master/assets/slides.jpg)
 
 The tool reads your local T3 Code database in read-only mode. It writes one HTML file and opens it in your browser. No data leaves your computer.
 
@@ -18,11 +18,11 @@ The tool reads your local T3 Code database in read-only mode. It writes one HTML
 ## Run it
 
 ```sh
-npx t3code-wrapped
+npx t3-wrapped
 # or
-pnpm dlx t3code-wrapped
+pnpm dlx t3-wrapped
 # or, straight from GitHub
-npx github:KenWuqianghao/t3code-wrapped
+npx github:KenWuqianghao/t3-wrapped
 ```
 
 or, from a clone of this repository:
@@ -40,9 +40,9 @@ The last slide shows your share card.
 - **Post on X** copies the card to your clipboard and opens a post with your stats. Paste the image into the post. On a phone, the button opens the share sheet with the image attached.
 - **Save image** downloads the card as a PNG.
 
-Use `#T3CodeWrapped` so that other people can find your card.
+Use `#T3Wrapped` so that other people can find your card.
 
-<img src="https://raw.githubusercontent.com/KenWuqianghao/t3code-wrapped/master/assets/card.png" width="360" alt="Share card: The Conductor, Night Owl, 693 prompts, 313 agent hours">
+<img src="https://raw.githubusercontent.com/KenWuqianghao/t3-wrapped/master/assets/card.png" width="360" alt="Share card: The Conductor, Night Owl, 693 prompts, 313 agent hours">
 
 ## Options
 
@@ -51,7 +51,7 @@ Use `#T3CodeWrapped` so that other people can find your card.
 | `--year <yyyy>` | this year | The year to show |
 | `--base-dir <path>` | `$T3CODE_HOME` or `~/.t3` | The T3 Code data directory |
 | `--db <path>` | `<base-dir>/userdata/statev2.sqlite` | The V2 database file. The tool also reads `state.sqlite` in the same directory. |
-| `--out <path>` | `./t3code-wrapped-<year>.html` | The output file |
+| `--out <path>` | `./t3-wrapped-<year>.html` | The output file |
 | `--json` | off | Print the stats as JSON and write no HTML |
 | `--no-open` | off | Do not open a browser |
 

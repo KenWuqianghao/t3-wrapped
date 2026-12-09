@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>T3 Code Wrapped</title>
+<title>T3 Wrapped</title>
 <style>
   @font-face {
     font-family: "Wrap";
@@ -229,7 +229,7 @@ function ranked(items, label, nameOf = (x) => x.name) {
 const slides = [
   {
     theme: pair("plum", "lime", "pink"),
-    art: () => band(13, -7, C.lime, C.plum, `${W.year} / T3 Code Wrapped`) + band(29, 5, C.pink, C.plum, String(W.year), true) + circle(102, 98, 56, C.pink, 300) + ring(6, 56, 26, C.lime, 12, 450),
+    art: () => band(13, -7, C.lime, C.plum, `${W.year} / T3 Wrapped`) + band(29, 5, C.pink, C.plum, String(W.year), true) + circle(102, 98, 56, C.pink, 300) + ring(6, 56, 26, C.lime, 12, 450),
     copy: () => `<div class="copy at-end">
       ${BIG(String(W.year))}
       ${L("Your year in T3 Code.")}
@@ -511,7 +511,7 @@ function drawCard() {
     return s;
   };
 
-  text("T3 CODE WRAPPED", 76, 120, 38, 900, "condensed");
+  text("T3 WRAPPED", 76, 120, 38, 900, "condensed");
   setFont(30, 800, "semi-condensed");
   const pillW = ctx.measureText(SHARE_CMD).width + 56;
   ctx.fillStyle = ink;
@@ -549,8 +549,8 @@ function drawCard() {
   });
 }
 
-const SHARE_CMD = "npx t3code-wrapped";
-const REPO_URL = "https://github.com/KenWuqianghao/t3code-wrapped";
+const SHARE_CMD = "npx t3-wrapped";
+const REPO_URL = "https://github.com/KenWuqianghao/t3-wrapped";
 
 /** Non-zero headline numbers, best first. */
 function cardStats() {
@@ -568,7 +568,7 @@ function cardStats() {
 
 function postText() {
   const lines = cardStats().slice(0, 3).map(([n, label]) => plural(n, label));
-  return `My ${W.year} in T3 Code: ${lines.join(", ")}.\n\nI'm ${type.name}, and a ${persona.name}.\n\nGet yours: ${SHARE_CMD}\n#T3CodeWrapped`;
+  return `My ${W.year} in T3 Code: ${lines.join(", ")}.\n\nI'm ${type.name}, and a ${persona.name}.\n\nGet yours: ${SHARE_CMD}\n#T3Wrapped`;
 }
 
 const cardBlob = () => new Promise((resolve) => document.getElementById("card").toBlob(resolve, "image/png"));
@@ -584,7 +584,7 @@ function toast(message) {
 function saveImage(blob) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `t3code-wrapped-${W.year}.png`;
+  a.download = `t3-wrapped-${W.year}.png`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -592,7 +592,7 @@ function saveImage(blob) {
 async function post() {
   const text = postText();
   const blob = await cardBlob();
-  const file = new File([blob], `t3code-wrapped-${W.year}.png`, { type: "image/png" });
+  const file = new File([blob], `t3-wrapped-${W.year}.png`, { type: "image/png" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], text: `${text}\n${REPO_URL}` });

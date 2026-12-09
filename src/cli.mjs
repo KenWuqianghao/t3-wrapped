@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { readV1, readV2, summarize, v2ImportedAt } from "./stats.mjs";
 
 const fail = (message) => {
-  console.error(`t3code-wrapped: ${message}`);
+  console.error(`t3-wrapped: ${message}`);
   process.exit(1);
 };
 
@@ -19,7 +19,7 @@ const { DatabaseSync } = await import("node:sqlite").catch(() =>
   fail(`needs Node.js 22.13 or later (you have ${process.version}). Update Node, then run it again.`),
 );
 
-const HELP = `Usage: t3code-wrapped [options]
+const HELP = `Usage: t3-wrapped [options]
 
 Makes your T3 Code year in review as one HTML file and opens it.
 
@@ -27,7 +27,7 @@ Options:
   --year <yyyy>    Year to wrap (default: this year)
   --base-dir <p>   T3 Code data directory (default: $T3CODE_HOME or ~/.t3)
   --db <path>      Path to statev2.sqlite (overrides --base-dir)
-  --out <path>     Output file (default: ./t3code-wrapped-<year>.html)
+  --out <path>     Output file (default: ./t3-wrapped-<year>.html)
   --json           Print the stats as JSON and write no HTML
   --no-open        Do not open the page in a browser
   -h, --help       Show this help`;
@@ -77,19 +77,19 @@ if (wrapped.runs.total === 0 && wrapped.prompts.total === 0) fail(`no T3 Code ac
 const template = readFileSync(new URL("./template.html", import.meta.url), "utf8");
 const font = readFileSync(new URL("./fonts/archivo-latin-wdth.woff2", import.meta.url)).toString("base64");
 const data = JSON.stringify(wrapped).replaceAll("<", "\\u003c");
-const outPath = resolve(args.out ?? `t3code-wrapped-${year}.html`);
+const outPath = resolve(args.out ?? `t3-wrapped-${year}.html`);
 writeFileSync(outPath, template.replace("/*__FONT__*/", font).replace("/*__WRAPPED_DATA__*/null", data));
 
 const fmt = (n) => n.toLocaleString("en-US");
 const bold = (s) => (process.stdout.isTTY ? `\x1b[1m${s}\x1b[0m` : s);
 console.log(`
-  ${bold(`T3 Code Wrapped ${year}`)}
+  ${bold(`T3 Wrapped ${year}`)}
 
   ${fmt(wrapped.prompts.total)} prompts · ${fmt(wrapped.runs.agentHours)} agent hours · ${fmt(wrapped.tools.commands)} shell commands
   You are ${bold(wrapped.archetype.name)}, and a ${wrapped.clock.name}.
 
   Your story: ${outPath}
-  Share it with ${bold("npx t3code-wrapped")} #T3CodeWrapped
+  Share it with ${bold("npx t3-wrapped")} #T3Wrapped
 `);
 
 if (args.open) {
